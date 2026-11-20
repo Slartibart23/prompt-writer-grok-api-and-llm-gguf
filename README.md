@@ -245,7 +245,7 @@ Every target guide also ends with **an example of a good result**. It is marked 
   - Persons (label → name in the prompt): Sean → S3an (Ireland), Rafael → R4fael (Brazil), Sione → S1one (Samoa), Kenji → K3nji (Japan), Arjun → 4rjun (India), Kwame → Kw4me (Ghana), Karim → K4rim (Egypt), Olav → 0lav (Norway), Amara → 4mara (Nigeria) and Jiwoo → J1woo (Korea).
   - Groups, each member clearly different from the others and with a name of their own:
     - **Group of men I:** six men of different origins (Russia, Argentina, Senegal, Lakota, Vietnam, Netherlands).
-    - **Group of men II:** six extremely fat, unkempt German men.
+    - **Group of men II:** six extremely fat, well-groomed German men between their mid twenties and mid thirties.
     - **Group of men III:** six Nigerian men, from extremely fat to very thin.
     - **Group of men IV:** six very fat men with big bellies from different cultures (Turkey, Mexico, Texas, China, Tonga, Greece).
     - **Group of men V:** six young German men in their early twenties, ordinary in appearance.

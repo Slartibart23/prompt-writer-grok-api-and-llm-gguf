@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.1 — 2026-11-20
+
+- **Group of men II reworked:** six extremely fat German men between their mid twenties and mid thirties, all well-groomed (T0bias, Fl0rian, S3bastian, D3nnis, M4rco, K3vin). "📥 Add templates" gives a Group of men II that still holds the 1.8.0 text the new one; your own edits stay.
+
 ## 1.8.0 — 2026-11-20
 
 - **`person_5` and `person_6` sit with the other persons:** on both writer nodes they now follow `person_4` instead of sitting near the end. Workflows saved with an older version keep every value: the node reads their widget values in the old order once when the workflow is loaded.

@@ -75,22 +75,21 @@ _GROUPS = {
         "his sixties, tall and heavy, with ruddy skin, a bald head and thick white mutton-chop "
         "sideburns.",
     "Group of men II":
-        "A group of six extremely fat German men, each clearly different from the others and all "
-        "unkempt. H0rst is in his fifties, of average height and enormously obese, with a huge "
-        "round belly that hangs down over his thighs, a thick double chin and flushed, blotchy "
-        "skin; his greasy brown hair is combed over a bald crown, and patchy grey stubble covers "
-        "his jowls. D1eter is in his sixties, short and immensely wide, with pale, pasty skin, deep "
-        "rolls of fat on his neck and back, a shiny bald head with a greasy grey fringe and a "
-        "yellowed, untrimmed walrus moustache. Kl4us is in his forties, very tall and massively "
-        "obese, with ruddy, sweaty skin, a heavy belly and a broad, sagging chest; his long, "
-        "thinning dirty-blond hair hangs in a lank mullet, and a scraggly beard grows in uneven "
-        "patches. W3rner is in his seventies, short and round as a barrel, with sallow, wrinkled "
-        "skin, a vast belly, tufts of white hair sticking out above his ears and wild, bushy "
-        "eyebrows. B3rnd is in his thirties, of average height and extremely fat, with a soft, "
-        "puffy face, pale skin with red cheeks, a bulging belly, a shaggy, unwashed brown beard "
-        "and a tangled mop of dark hair. R4iner is in his late fifties, tall and enormously heavy, "
-        "with a sunburnt, leathery face, a hanging belly, thick arms, an unevenly grown-out grey "
-        "buzz cut and nicotine-yellowed teeth and fingers.",
+        "A group of six extremely fat German men between their mid twenties and mid thirties, "
+        "each clearly different from the others and all well-groomed. T0bias is in his late "
+        "twenties, of average height and enormously obese, with a huge round belly, full rosy "
+        "cheeks and fair skin; his light brown hair is cut short and neatly styled with a side "
+        "parting, and he is clean-shaven. Fl0rian is in his early thirties, very tall and "
+        "massively heavy, with broad shoulders, a big belly, a thick neck, light skin, short "
+        "dark-blond hair with a neat fade and a carefully trimmed full beard. S3bastian is in his "
+        "mid thirties, short and very wide, with a round face, a soft double chin, pale freckled "
+        "skin and copper-red hair in a tidy crew cut. D3nnis is in his late twenties, tall and "
+        "extremely fat, with a heavy chest and a wide belly, lightly tanned skin, neatly "
+        "combed-back dark brown hair and well-kept short stubble. M4rco is in his early thirties, "
+        "of average height and enormously round, with light olive skin, black wavy hair cut short "
+        "at the sides and a neatly shaped goatee. K3vin is in his mid twenties, tall and immensely "
+        "heavy, with very fair skin, a broad, friendly face, small dark-rimmed glasses and a blond "
+        "undercut with the top combed to one side.",
     "Group of men III":
         "A group of six Nigerian men, each clearly different from the others, from extremely fat "
         "to very thin. 3meka is in his forties, of average height and enormously obese, with very "
@@ -157,11 +156,28 @@ _GROUP_GENDERS = {"Group of men I": "m", "Group of men II": "m", "Group of men I
 # (your own edits stay); a workflow that still selects an old label finds the new one
 # (forge_node.selected_persons).
 RENAMED = {"Group_of_men": "Group of men I", "Group_of_women": "Group of women I"}
-# The group texts of earlier builds: a renamed group that still holds one unchanged
-# gets the current template text.
+# Group texts of earlier builds, by current label: a group that still holds one of
+# them unchanged gets the current template text from add_to_library.
 _OUTDATED_GROUPS = {
-    "Group_of_men": _GROUPS["Group of men I"].replace(
-        "falls loose over his shoulders", "is worn in two braids over his shoulders"),
+    "Group of men I": (_GROUPS["Group of men I"].replace(  # up to 1.7.x as Group_of_men
+        "falls loose over his shoulders", "is worn in two braids over his shoulders"),),
+    "Group of men II": (  # 1.8.0
+        "A group of six extremely fat German men, each clearly different from the others and all "
+        "unkempt. H0rst is in his fifties, of average height and enormously obese, with a huge "
+        "round belly that hangs down over his thighs, a thick double chin and flushed, blotchy "
+        "skin; his greasy brown hair is combed over a bald crown, and patchy grey stubble covers "
+        "his jowls. D1eter is in his sixties, short and immensely wide, with pale, pasty skin, deep "
+        "rolls of fat on his neck and back, a shiny bald head with a greasy grey fringe and a "
+        "yellowed, untrimmed walrus moustache. Kl4us is in his forties, very tall and massively "
+        "obese, with ruddy, sweaty skin, a heavy belly and a broad, sagging chest; his long, "
+        "thinning dirty-blond hair hangs in a lank mullet, and a scraggly beard grows in uneven "
+        "patches. W3rner is in his seventies, short and round as a barrel, with sallow, wrinkled "
+        "skin, a vast belly, tufts of white hair sticking out above his ears and wild, bushy "
+        "eyebrows. B3rnd is in his thirties, of average height and extremely fat, with a soft, "
+        "puffy face, pale skin with red cheeks, a bulging belly, a shaggy, unwashed brown beard "
+        "and a tangled mop of dark hair. R4iner is in his late fifties, tall and enormously heavy, "
+        "with a sunburnt, leathery face, a hanging belly, thick arms, an unevenly grown-out grey "
+        "buzz cut and nicotine-yellowed teeth and fingers.",),
 }
 
 # Style blocks: short and concrete, only visible features, and only positive words.
@@ -350,9 +366,10 @@ _OUTDATED_STYLES = {
 
 
 def add_to_library():
-    """Add the templates to your library: new labels are added, style blocks that
-    still hold an outdated template text unchanged are updated, everything else
-    is left alone. Returns (added, updated, kept)."""
+    """Add the templates to your library: new labels are added, groups with an old
+    label are renamed, groups and style blocks that still hold an outdated template
+    text unchanged are updated, everything else is left alone.
+    Returns (added, updated, kept)."""
     data = library.load()
     styles, persons = data["styles"], data["persons"]
     updated = 0
@@ -360,10 +377,15 @@ def add_to_library():
         entry = persons.get(old)
         if entry is None or new in persons:
             continue
-        if entry["description"] == _OUTDATED_GROUPS.get(old):
+        if entry["description"] in _OUTDATED_GROUPS.get(new, ()):
             entry = dict(entry, description=_GROUPS[new])
         library.save("person", new, entry, old_name=old)
         updated += 1
+    for label, texts in _OUTDATED_GROUPS.items():
+        entry = persons.get(label)
+        if entry and entry["description"] in texts:
+            library.save("person", label, dict(entry, description=_GROUPS[label]))
+            updated += 1
     for label, entry in TEMPLATES["styles"].items():
         current = styles.get(label)
         if current and current["text"] in _OUTDATED_STYLES and current["text"] != entry["text"]:

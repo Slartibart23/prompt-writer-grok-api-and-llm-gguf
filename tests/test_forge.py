@@ -715,10 +715,25 @@ class LibraryTests(unittest.TestCase):
                                             entry["description"])), 6, n)
         self.assertIn("falls loose over his shoulders", entries["Group of men I"]["description"])
         self.assertIn("early twenties", entries["Group of men V"]["description"])
+        self.assertIn("well-groomed", entries["Group of men II"]["description"])
         self.assertIn("Group of women I", entries)
 
+    def test_outdated_group_text_is_updated_own_edits_kept(self):
+        (old_ii,) = person_templates._OUTDATED_GROUPS["Group of men II"]
+        self.assertIn("unkempt", old_ii)
+        library.save("person", "Group of men II", {"description": old_ii, "gender": "m"})
+        library.save("person", "Group of men III", {"description": "A group of my own.",
+                                                    "gender": "m"})
+        added, updated, kept = person_templates.add_to_library()
+        self.assertEqual((added, updated, kept), (31, 1, 1))
+        self.assertEqual(library.get("person", "Group of men II")["description"],
+                         person_templates.TEMPLATES["persons"]["Group of men II"]["description"])
+        self.assertEqual(library.get("person", "Group of men III")["description"],
+                         "A group of my own.")
+        self.assertEqual(person_templates.add_to_library(), (0, 0, 33))
+
     def test_old_group_labels_are_renamed_with_own_edits(self):
-        old_men = person_templates._OUTDATED_GROUPS["Group_of_men"]
+        (old_men,) = person_templates._OUTDATED_GROUPS["Group of men I"]
         library.save("person", "Group_of_men", {"description": old_men, "gender": "m"})
         library.save("person", "Group_of_women", {"description": "A group of my own women.",
                                                   "gender": "f"})

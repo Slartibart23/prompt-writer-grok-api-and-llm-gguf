@@ -147,7 +147,7 @@ class BuiltinPresetTests(unittest.TestCase):
             self.assertEqual(builtin_presets.BUILTIN[f"Generation ▸ {target} · SFW"]["negative_prompt"], "")
 
     def test_seedream_5_5_follows_the_byteplus_tutorial(self):
-        self.assertEqual(len(builtin_presets.BUILTIN), 108)
+        self.assertEqual(len(builtin_presets.BUILTIN), 116)
         system = builtin_presets.BUILTIN["Generation ▸ Seedream 5.5 · NSFW"]["system_prompt"]
         for phrase in ("up to 10 reference images", "Set a transparent background.", "Image 1"):
             self.assertIn(phrase, system)
@@ -1089,6 +1089,29 @@ class LocalModelTests(unittest.TestCase):
         self.assertEqual(names[names.index("person_4") + 1:][:2], ["person_5", "person_6"])
         self.assertEqual(spec["required"]["model"][0], local_models.model_labels())
         self.assertTrue(local_node.LocalPromptForgeGGUF.VALIDATE_INPUTS("x", "y", person_1="z"))
+
+    def test_moss_image_and_anima(self):
+        B = builtin_presets.BUILTIN
+        moss = B["Generation ▸ MOSS-Image · SFW"]
+        self.assertIn("English natural language", moss["system_prompt"])
+        self.assertIn('("FRI-SUN\\nPIER 7")', moss["system_prompt"])  # a literal \n for the model
+        self.assertIn("## Sentences", moss["system_prompt"])
+        self.assertIn("anatomically correct, with well-formed hands", moss["system_prompt"])
+        self.assertTrue(moss["negative_prompt"].startswith("nsfw, worst quality"))
+        self.assertEqual(B["Generation ▸ MOSS-Image · NSFW"]["negative_prompt"], builtin_presets.NEG_MOSS)
+        anima = B["Generation ▸ Anima · NSFW"]["system_prompt"]
+        self.assertIn("masterpiece, best quality, score_7", anima)
+        self.assertIn("the safety tag explicit", anima)
+        self.assertIn("written with @", anima)
+        self.assertNotIn("## Sentences", anima)  # tags first, then a few sentences of its own
+        self.assertIn("the safety tag safe", B["Caption ▸ Anima · SFW"]["system_prompt"])
+        self.assertEqual(B["Generation ▸ Anima · NSFW"]["negative_prompt"], builtin_presets.NEG_ANIMA)
+        self.assertTrue(B["Generation ▸ Anima · SFW"]["negative_prompt"].startswith("nsfw, explicit, "))
+        self.assertEqual(B["Generation ▸ Anima · SFW"]["group"], "image")
+        # new in 1.9.0: no old name without suffix to rename
+        for name in ("Generation ▸ MOSS-Image", "Caption ▸ Anima"):
+            self.assertNotIn(name, builtin_presets.RENAMED)
+        self.assertEqual(B["Generation ▸ Anima · SFW"]["renamed_from"], [])
 
     def test_every_target_has_an_example(self):
         for t in builtin_presets.TARGETS:

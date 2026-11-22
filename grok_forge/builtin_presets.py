@@ -150,6 +150,8 @@ RATING = {
                     "- Rating: the tags nsfw, explicit (questionable for nudity without sexual acts)."),
     "Pony": ("- Rating: rating_safe.",
              "- Rating: rating_explicit (rating_questionable for nudity without sexual acts). The short sentences after the rating name who does what to whom; the booru tags follow."),
+    "Anima": ("- Rating: the safety tag safe (sensitive for swimwear, lingerie or a revealing outfit), right after the quality tags.",
+              "- Rating: the safety tag explicit (nsfw for nudity without sexual acts), right after the quality tags. The sentences after the tags name who does what to whom, with the same explicit detail."),
 }
 
 EDIT_SFW = """- Every person in the result is dressed. A change of clothing names the garment, its fabric, colour and fit.
@@ -189,6 +191,8 @@ def content_section(target, content):
         rating = RATING[label][0 if sfw else 1]
         parts = ([rating, TAGS_PERSONS, TAGS_SFW, BODIES_TAGS] if sfw else
                  [rating, TAGS_PERSONS, TAGS_NSFW, BODIES_TAGS, NOTHING_MORE])
+        if label == "Anima":  # its sentences after the tags name the persons like prose models
+            parts.insert(2, PERSONS_SFW if sfw else PERSONS_NSFW)
     elif kind == "edit":
         parts = ([PERSONS_SFW, EDIT_SFW, BODIES, BODIES_EDIT] if sfw else
                  [PERSONS_NSFW, EDIT_NSFW, BODIES, BODIES_EDIT, NOTHING_MORE])
@@ -228,6 +232,9 @@ NEG_ILLUSTRIOUS = ("worst quality, bad quality, low quality, lowres, displeasing
                    "bad anatomy, bad hands, extra digits, fewer digits, scan artifacts, jpeg artifacts, "
                    "monochrome, greyscale, comic, multiple views, 2koma, 4koma, signature, "
                    "twitter username, watermark, text")
+NEG_MOSS = "worst quality, bad anatomy, watermark, jpeg artifact"
+NEG_ANIMA = ("worst quality, low quality, score_1, score_2, score_3, artist name, blurry, "
+             "jpeg artifacts, chromatic aberration")
 NEG_PONY = ("score_6, score_5, score_4, worst quality, low quality, blurry, bad anatomy, "
             "bad hands, extra fingers, watermark, signature, text")
 NEG_SDXL = ("lowres, worst quality, low quality, blurry, jpeg artifacts, watermark, signature, "
@@ -338,6 +345,23 @@ TARGETS = [
 - No tag lists, no quality boosters (masterpiece, 8k).
 - If several images are attached as references (FLUX.2 multi-reference), state each one's role ("the person from image 1, the outfit from image 2").
 - The FLUX.2 API models also accept a JSON prompt; write prose unless the user asks for JSON.""",
+    },
+    {
+        "label": "MOSS-Image",
+        "since": "1.9.0",
+        "about": "OpenMOSS MOSS-Image Base / SFT (English natural language, 60-200 words, "
+                 "text in many languages). Recommended negative from the user guide; the SFW "
+                 "variant adds nsfw to it.",
+        "negative": NEG_MOSS,
+        "negative_sfw": "nsfw, " + NEG_MOSS,
+        "idea": (0.7, 0.95), "caption": (0.3, 1.0), "max_tokens": 8192,
+        "guide": """- English natural language in ONE paragraph of full sentences, about 60-200 words: MOSS-Image has the most training data in English. No tag lists, no JSON (see the last point).
+- Order: main subject with appearance, clothing and expression -> pose and action -> objects -> setting and background -> medium and style -> composition and camera angle -> light -> colour palette.
+- Honour the medium the user states (photo, illustration, poster, 3D render, anime ...). Without one, choose one that fits and name it clearly.
+- Text in the picture: every piece of text verbatim in double quotes, in its original language and script, with its role (title, subtitle, label, sign, footer), its placement and its lettering (weight, case, colour). One quote per line of text; when the line layout matters, mark the line breaks inside the quotes with \\n ("FRI-SUN\\nPIER 7").
+- Posters, signs, infographics and other layouts: describe the elements one by one with their position in the frame (top centre, lower left, along the bottom edge).
+- No quality boosters (masterpiece, 8k) and no instructions to the model ("make sure").
+- MOSS-Image also reads booru tags and an experimental JSON layout. Write a JSON layout only when the user asks for one: {"summary": {"meta": [...], "canvas": "single", "caption": "..."}, "items": [{"label": "text" or "object", "caption": "...", "text": "..." (text items only), "bbox": [y_min, x_min, y_max, x_max]}], "bbox_coord_space": "abs_centralized", "bbox_format": "yxyx"} - pixel coordinates measured from the centre of a 1024 x 1024 canvas (-512 to 512, y downwards) unless the user gives another canvas.""",
     },
     {
         "label": "Seedream 5.5",
@@ -480,6 +504,25 @@ TARGETS = [
 - No "masterpiece", "best quality" or "hd" - Pony uses the score tags instead.
 - No artist names - they were removed from training and do nothing.
 - Keep it to about 40-60 words / tags in total.""",
+    },
+    {
+        "label": "Anima",
+        "kind": "tags",
+        "since": "1.9.0",
+        "about": "CircleStone Anima (anime and illustration; Danbooru tags followed by a few "
+                 "natural-language sentences). Uses score_7 as the model card recommends; for "
+                 "Anima Aesthetic delete it. The SFW variant adds nsfw, explicit to the negative.",
+        "negative": NEG_ANIMA,
+        "negative_sfw": "nsfw, explicit, " + NEG_ANIMA,
+        "idea": (0.7, 0.95), "caption": (0.25, 1.0), "max_tokens": 8192,
+        "guide": """- Two parts in one prompt: first a comma-separated tag list, then 2-4 full sentences of natural language. About 25-50 tags; the sentences carry what tags cannot say (who does what with whom, the scene, the light).
+- The tag list opens with exactly: masterpiece, best quality, score_7, followed by the safety tag (see the content section).
+- Then, in this order: subject count (1girl, 1boy, 2girls, 1girl 1boy, solo, multiple girls) -> character name and series, only if the user names them -> artist, only if the user names one, written with @ ("@artist name") -> general tags: appearance (hair, eyes, body), clothing, expression, pose and action, framing (portrait, upper body, cowboy shot, full body, from above, from below), setting and background, lighting and effects.
+- Tags are lowercase with spaces instead of underscores; only score tags keep their underscore. Use real Danbooru tags; where Danbooru and Gelbooru differ, the Gelbooru tag. Not every detail needs a tag, and each tag names a new detail: a combined tag (short red hair) stands alone, without its parts (red hair, short hair).
+- The sentences name every character and describe their look before their action - with several characters this keeps each one's traits apart ("Rin, a girl with short orange hair and a green scarf, ..."). Character and series names in the sentences in normal capitalization.
+- Anima draws anime and illustration. A request for a photo becomes a detailed semi-realistic illustration (semi-realistic, detailed shading); write no camera or film terms.
+- Text in the picture: a single word or a very short phrase in double quotes, or none.
+- No weights such as (tag:1.3) unless the user writes them.""",
     },
     {
         "label": "SDXL",
@@ -828,6 +871,8 @@ WORDS = {
     "Illustrious": "20-40 tags (CLIP reads 77-token chunks)",
     "Pony": "40-60 words/tags (community practice; Pony gives no number)",
     "SDXL": "30-75 words (CLIP reads 77-token chunks)",
+    "MOSS-Image": "60-200 words (MOSS gives no number; English has the most training data)",
+    "Anima": "25-50 tags plus 2-4 sentences (model card: at least 2 sentences of natural language)",
     "Wan 2.2": "60-200 words text-to-video, at most 100 image-to-video (official Wan 2.2 prompt extender)",
     "Wan 2.7": "80-200 words (Alibaba gives no number)",
     "Wan 3.0": "80-250 words (Alibaba gives no number)",
@@ -907,6 +952,24 @@ EXAMPLES = {
         "rating_safe, a woman with short pink hair in a yellow raincoat jumps over a puddle on a "
         "rainy city street, smiling, 1girl, solo, yellow raincoat, rubber boots, jumping, puddle, "
         "rain, city street, dynamic pose, full body"),
+    "MOSS-Image": (
+        "A minimalist travel poster for a mountain festival. A flat illustration of a blue "
+        "mountain range with white snowcaps fills the lower half of the frame. Above the peaks, "
+        "a small red cable car hangs from a thin black cable that crosses the poster diagonally. "
+        "The background is a warm cream colour with a fine paper grain. At the top centre, the "
+        "huge title \"ALPENGLÜHEN\" stands in bold dark-blue capital letters. Directly below it, "
+        "a subtitle reads \"Festival der Berge\" in thin red lowercase letters. Along the bottom "
+        "edge, a small footer reads \"12.–14. JULI\" in dark-blue capitals. The poster is a "
+        "screen print with flat colours and crisp edges. The composition is symmetrical and "
+        "seen straight on. Soft, even light leaves no shadows. The palette is cream, cobalt "
+        "blue, white and signal red."),
+    "Anima": (
+        "masterpiece, best quality, score_7, safe, 1girl, solo, long silver hair, red eyes, "
+        "black hooded cloak, holding book, open book, looking at viewer, smile, upper body, "
+        "forest, tree shade, dappled sunlight, depth of field. A witch with long silver hair "
+        "and red eyes stands in a sunlit forest clearing. She holds an open leather-bound book "
+        "in both hands and looks up from it towards the viewer with a calm smile. Warm sunlight "
+        "falls through the leaves and dapples her black hooded cloak."),
     "SDXL": (
         "photograph of a fisherman mending a net on a wooden pier in the morning, "
         "weathered skin, grey wool sweater, coils of rope at his feet, clear natural "
@@ -1115,6 +1178,8 @@ WORDS_DE = {
     "Illustrious": "20-40 Tags (CLIP liest Abschnitte von 77 Tokens)",
     "Pony": "40-60 Wörter/Tags (Community-Praxis; Pony nennt keine Zahl)",
     "SDXL": "30-75 Wörter (CLIP liest Abschnitte von 77 Tokens)",
+    "MOSS-Image": "60-200 Wörter (MOSS nennt keine Zahl; Englisch hat die meisten Trainingsdaten)",
+    "Anima": "25-50 Tags plus 2-4 Sätze (Model Card: mindestens 2 Sätze natürliche Sprache)",
     "Wan 2.2": "60-200 Wörter Text-zu-Video, höchstens 100 Bild-zu-Video (offizieller Wan-2.2-Prompt-Erweiterer)",
     "Wan 2.7": "80-200 Wörter (Alibaba nennt keine Zahl)",
     "Wan 3.0": "80-250 Wörter (Alibaba nennt keine Zahl)",
@@ -1165,6 +1230,12 @@ ABOUT_DE = {
             "+ Tags). Der Workflow braucht CLIP skip 2.",
     "SDXL": "SDXL Base und fotorealistische Fine-Tunes wie Juggernaut XL (30-75 Wörter, "
             "CLIP-Abschnitte von 77 Tokens).",
+    "MOSS-Image": "OpenMOSS MOSS-Image Base / SFT (englische natürliche Sprache, 60-200 Wörter, "
+                  "Text in vielen Sprachen). Empfohlener Negativprompt aus dem User Guide; die "
+                  "SFW-Variante ergänzt nsfw.",
+    "Anima": "CircleStone Anima (Anime und Illustration; Danbooru-Tags, danach einige Sätze "
+             "natürliche Sprache). Mit score_7, wie die Model Card empfiehlt; für Anima "
+             "Aesthetic löschen. Die SFW-Variante ergänzt nsfw, explicit im Negativprompt.",
     "Wan 2.2": "Wan 2.2 Text-zu-Video und Bild-zu-Video (umT5, 512 Tokens; Clips ~5 s). Für "
                "Bild-zu-Video das Startbild an image_1 anschließen. Offizieller Negativprompt; "
                "mit Lightning-LoRAs bei CFG 1 wird er ignoriert.",
@@ -1308,7 +1379,8 @@ TOOLS = ("Caption ▸ LoRA training caption", "Caption ▸ Describe image", "Rec
 # SFW one (saved overrides move along in presets.current_name, workflows in the browser).
 def _renamed():
     renamed = {f"{prefix} ▸ {t['label']}": f"{prefix} ▸ {t['label']} · SFW"
-               for t in TARGETS for prefix in ("Generation", "Caption")}
+               for t in TARGETS if "since" not in t  # targets added after 1.7.0 never had it
+               for prefix in ("Generation", "Caption")}
     renamed.update({name: f"{name} · SFW" for name in TOOLS})
     return renamed
 
@@ -1430,7 +1502,8 @@ def _build():
                 about, about_de = CONTENT_ABOUT.get(content, ("", ""))
                 presets[name] = _preset(
                     f"{what} into a prompt for {t['about']}{about}",
-                    _model_prompt(t, task, content), t["negative"], temperature, top_p,
+                    _model_prompt(t, task, content), t.get(f"negative_{content}", t["negative"]),
+                    temperature, top_p,
                     t["max_tokens"], WORDS[t["label"]],
                     f"{what_de} zu einem Prompt für {ABOUT_DE[t['label']]}{about_de}",
                     WORDS_DE[t["label"]], GROUPS[t.get("kind", "image")], content,

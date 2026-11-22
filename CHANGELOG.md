@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0 — 2026-11-22
+
+- **MOSS-Image:** new presets "Generation ▸ MOSS-Image" and "Caption ▸ MOSS-Image" (· SFW / · NSFW) from the OpenMOSS user guide: one English paragraph of 60–200 words, text in the picture verbatim in double quotes with its role, placement and lettering, line breaks as `\n`; a JSON layout only when you ask for one. Negative prompt from the user guide; the SFW presets put `nsfw` in front.
+- **Anima:** new presets "Generation ▸ Anima" and "Caption ▸ Anima" (· SFW / · NSFW) from the CircleStone Labs model card: `masterpiece, best quality, score_7,` and the safety tag (safe / sensitive, explicit / nsfw), Danbooru tags in the card's order with artists as `@name`, then 2–4 sentences that name and describe every character before their action. Anime and illustration only; a photo request becomes a semi-realistic illustration. Negative prompt from the model card; the SFW presets put `nsfw, explicit` in front. 116 built-in presets in all.
+
 ## 1.8.1 — 2026-11-20
 
 - **Group of men II reworked:** six extremely fat German men between their mid twenties and mid thirties, all well-groomed (T0bias, Fl0rian, S3bastian, D3nnis, M4rco, K3vin). "📥 Add templates" gives a Group of men II that still holds the 1.8.0 text the new one; your own edits stay.

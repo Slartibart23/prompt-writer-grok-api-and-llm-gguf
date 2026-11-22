@@ -128,7 +128,7 @@ The filters only change which presets the list shows. They never change the sele
 | Generation ▸ *target* | Expands a short idea or keywords into a full prompt for the target model. (Called "Idea ▸" up to 1.1.0; saved workflows and presets are renamed automatically.) |
 | Caption ▸ *target* | Rewrites an existing caption faithfully (nothing new is added) into the target model's prompt style. |
 
-**Targets, local models:** Krea 2 · Qwen-Image 2.1 · Qwen-Image-Edit 2.1 · Z-Image · FLUX · Illustrious · Pony · SDXL · Wan 2.2 · Wan 2.7 · Wan 3.0 · MiniMax H3 FL2VA · MiniMax H3 REF2VA
+**Targets, local models:** Krea 2 · Qwen-Image 2.1 · Qwen-Image-Edit 2.1 · Z-Image · FLUX · MOSS-Image · Illustrious · Pony · Anima · SDXL · Wan 2.2 · Wan 2.7 · Wan 3.0 · MiniMax H3 FL2VA · MiniMax H3 REF2VA
 
 **Targets, API models:** Seedream 5.5 · Seedream 5.0 · Seedream 4.5 / 4.0 · Seedream Edit · GPT Image · Nano Banana · Grok Imagine Image · Flux 3 · Seedance 2.5 · Seedance 2.0 · Seedance 1.5 / 1.0 Pro · Seedance Reference · Kling 3.0 · Veo 3.1 · Grok Imagine Video
 
@@ -141,8 +141,10 @@ The API presets write prompts for the ComfyUI partner nodes and other API servic
 | Qwen-Image-Edit 2.1 | Edit instruction that refers to the inputs as `<image1>`…`<image3>`, plus one preservation clause | none (CFG 1) |
 | Z-Image | Long natural-language description; constraints phrased positively | Generic. Only used by Base; Turbo has no CFG. |
 | FLUX (FLUX.2 [dev] / [klein], FLUX.2 [pro] / [max] / [flex] via API, FLUX.1) | Subject → action → style → context, 30–80 words | none (FLUX does not support negatives) |
+| MOSS-Image | English paragraph, 60–200 words; text verbatim in quotes with its role and placement, line breaks as `\n`; a JSON layout only on request | User-guide negative (SFW: with `nsfw` in front) |
 | Illustrious | Danbooru tags, quality tags first | Official Illustrious negative |
 | Pony | `score_9, score_8_up, …` + source and rating tags + short description + tags | Community standard |
+| Anima | `masterpiece, best quality, score_7,` + safety tag, then Danbooru tags (count, character, series, `@artist`, general), then 2–4 sentences that name and describe every character; anime and illustration only (delete `score_7` for Anima Aesthetic) | Model-card negative (SFW: with `nsfw, explicit` in front) |
 | SDXL | Short sentence + comma phrases, 30–75 words | Community standard |
 | Wan 2.2 | T2V: cinematic setting terms + subject + detailed motion. I2V (start frame on `image_1`): motion and camera only | Official Wan negative (Chinese) |
 | Wan 2.7 / 3.0 | Entity + scene + motion + aesthetics + sound; multi-shot `Shot 1 [0-3s]`; references as "Image 1" | Official Wan negative (Chinese) |
@@ -169,6 +171,8 @@ The guides inside the presets follow each model's official sources:
 - Qwen-Image 2.1: the PE-T2I and PE-I2I rewriter prompts
 - Z-Image: the official prompt enhancer
 - FLUX: BFL's FLUX.2 prompting guide
+- MOSS-Image: the OpenMOSS user guide and model card
+- Anima: the CircleStone Labs model card
 - Wan 2.2: `system_prompt.py`
 - Wan 2.7 / 3.0: the Alibaba Model Studio video guide
 - MiniMax H3: its own prompt-writing guides
@@ -193,8 +197,8 @@ The section takes the form of the model:
 
 | Models | SFW / NSFW section |
 |---|---|
-| Krea 2, Qwen-Image 2.1, Z-Image, FLUX, Flux 3, Seedream, GPT Image, Nano Banana, Grok Imagine Image, SDXL | A still picture: the interaction as one visible moment. With a short length (Seedream, SDXL) the persons, the action and the point of contact come first. |
-| Illustrious, Pony | Danbooru tags: the rating tag (general / sensitive, rating_safe; explicit, rating_explicit), several precise tags for pose, contact, hands, reaction, undress and fluids, and no tag that marks a minor. Age tags only as the input states them. |
+| Krea 2, Qwen-Image 2.1, Z-Image, FLUX, MOSS-Image, Flux 3, Seedream, GPT Image, Nano Banana, Grok Imagine Image, SDXL | A still picture: the interaction as one visible moment. With a short length (Seedream, SDXL) the persons, the action and the point of contact come first. |
+| Illustrious, Pony, Anima | Danbooru tags: the rating tag (general / sensitive, rating_safe, safe / sensitive; explicit, rating_explicit, explicit), several precise tags for pose, contact, hands, reaction, undress and fluids, and no tag that marks a minor. Age tags only as the input states them. |
 | Qwen-Image-Edit 2.1, Seedream Edit | Edit instructions: what is taken off or changed, the resulting pose and contact, and the identity of every person kept. |
 | Wan 2.2, Wan 2.7, Wan 3.0, Seedance, Kling 3.0, Veo 3.1, Grok Imagine Video | A sequence per shot, in the model's shot format, with rhythm, continuity of undress and, except for the silent Wan 2.2, the sound. |
 | MiniMax H3 FL2VA, REF2VA | Like the video models, written into the descriptive fields of the H3 format. |
@@ -205,13 +209,13 @@ GPT Image, Nano Banana, Grok Imagine Image, Kling 3.0 and Veo 3.1 come as "· SF
 
 In every section persons are written as "an adult woman" or "an adult man" (outside romantic, swimwear or fitness scenes simply "a woman", "a man" in SFW). An age appears only when your input or a selected person states one ("young", "aged", "in her forties", "35 years old"), word for word and in NSFW still with "adult" ("a young adult woman"); no age is invented. Wan 3.0 also has an example of its own for each variant.
 
-**Bodies:** every image, edit and video section asks for anatomically sound bodies in a positive way. Every hand, arm and leg gets a clear place or action and belongs to a named person ("her left hand", "his right knee"), poses stay physically possible, and the description of the persons closes with one phrase in the model's form: "Their bodies are natural and anatomically correct, with well-formed hands." for image models, "anatomically correct, well-formed hands" for SDXL, "Their bodies and hands keep natural proportions throughout the motion." for video models, "keep the body proportions and hands natural" for edits, and a placement tag for every hand and leg for Illustrious and Pony (their negative prompts already carry the anatomy tags).
+**Bodies:** every image, edit and video section asks for anatomically sound bodies in a positive way. Every hand, arm and leg gets a clear place or action and belongs to a named person ("her left hand", "his right knee"), poses stay physically possible, and the description of the persons closes with one phrase in the model's form: "Their bodies are natural and anatomically correct, with well-formed hands." for image models, "anatomically correct, well-formed hands" for SDXL, "Their bodies and hands keep natural proportions throughout the motion." for video models, "keep the body proportions and hands natural" for edits, and a placement tag for every hand and leg for Illustrious, Pony and Anima (their negative prompts already carry the anatomy tags).
 
 **Spoken lines** in video prompts appear only when your input quotes them or asks for speech; otherwise the prompt says "No dialogue." Lines you ask for without quoting them are written in English unless you name a language, and voices get no invented age or accent.
 
 The content section replaces the general *Adult content* and *Safe mode* rules below. `safe` on still wins: with an NSFW preset it keeps the result safe for work. Workflows and saved overrides that used a preset without the suffix (for example "Generation ▸ Krea 2") now use its "· SFW" preset; the values in the node stay as they were. Both writer nodes, Grok API and LLM GGUF, use the same presets and rules.
 
-Every target that is written as prose (all image and video models except the tag models Illustrious, Pony and SDXL and the edit instructions) also gets a **sentence rule**: complete sentences that each end with a period, each making one clear statement about a subject's look, clothing, pose, action, the setting, the light, the camera or the style. Long descriptions are split into several short sentences instead of comma-chained fragments. Fixed labels that a model needs, such as shot labels, timestamps or section names, keep their form. "Caption ▸ Describe image" and "Caption ▸ LoRA training caption" follow the same rule.
+Every target that is written as prose (all image and video models except the tag models Illustrious, Pony, Anima and SDXL and the edit instructions) also gets a **sentence rule**: complete sentences that each end with a period, each making one clear statement about a subject's look, clothing, pose, action, the setting, the light, the camera or the style. Long descriptions are split into several short sentences instead of comma-chained fragments. Fixed labels that a model needs, such as shot labels, timestamps or section names, keep their form. "Caption ▸ Describe image" and "Caption ▸ LoRA training caption" follow the same rule.
 
 Every target guide also ends with **an example of a good result**. It is marked as a model for form and length only, never for content. Local models in particular follow a concrete example far more reliably than written rules alone.
 

@@ -10,9 +10,10 @@ from .grok_forge.loader_nodes import GrokSystemPromptLoader, GrokTextFileLoader
 from .grok_forge.local_node import LocalPromptForgeGGUF
 from .grok_forge.persons_node import PromptWriterPersons
 from .grok_forge.show_node import GrokShowPrompt
+from .grok_forge.slarti_prompt import SlartiPrompt, ensure_wildcard_dir
 from .grok_forge.system_prompt_node import PromptWriterSystemPrompt
 
-__version__ = "1.9.0"
+__version__ = "1.10.0"
 
 NODE_CLASS_MAPPINGS = {
     "GrokPromptForge": GrokPromptForge,
@@ -22,6 +23,7 @@ NODE_CLASS_MAPPINGS = {
     "PromptWriterSystemPrompt": PromptWriterSystemPrompt,
     "GrokSystemPromptLoader": GrokSystemPromptLoader,
     "GrokTextFileLoader": GrokTextFileLoader,
+    "PromptWriterSlartiPrompt": SlartiPrompt,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
     "GrokPromptForge": "Prompt Writer · Grok API",
@@ -31,11 +33,13 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "PromptWriterSystemPrompt": "Prompt Writer · System Prompt Library",
     "GrokSystemPromptLoader": "Prompt Writer · System Prompt Loader",
     "GrokTextFileLoader": "Prompt Writer · Text File Loader",
+    "PromptWriterSlartiPrompt": "Prompt Writer · slarti-prompt",
 }
 
 WEB_DIRECTORY = "./web"
 
 routes.register()
+ensure_wildcard_dir()
 models.start_background_refresh()
 
 __all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]

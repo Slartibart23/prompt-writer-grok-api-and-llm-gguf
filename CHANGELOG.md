@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.0 — 2026-11-28
+
+- **Prompt Writer · slarti-prompt:** new node, a copy of slarti-prompt v1.0.0 with its own node ID: `part_1` and `part_2` with 0–10 inserts before, between and after them, `{a|b|c}` and `__name__` wildcards from `ComfyUI/user/slarti-prompt/wildcards/`, wildcards off freezes the seed.
+
 ## 1.9.0 — 2026-11-22
 
 - **MOSS-Image:** new presets "Generation ▸ MOSS-Image" and "Caption ▸ MOSS-Image" (· SFW / · NSFW) from the OpenMOSS user guide: one English paragraph of 60–200 words, text in the picture verbatim in double quotes with its role, placement and lettering, line breaks as `\n`; a JSON layout only when you ask for one. Negative prompt from the user guide; the SFW presets put `nsfw` in front.

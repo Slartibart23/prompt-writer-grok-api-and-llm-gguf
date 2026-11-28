@@ -31,6 +31,12 @@ def _install_stubs():
     fp.models_dir = os.path.join(TMP, "models")
     sys.modules["folder_paths"] = fp
 
+    # slarti-prompt is a V3 node; only the parts its module and execute() touch
+    latest = types.ModuleType("comfy_api.latest")
+    latest.io = types.SimpleNamespace(ComfyNode=object, NodeOutput=lambda *values: values)
+    sys.modules["comfy_api"] = types.ModuleType("comfy_api")
+    sys.modules["comfy_api.latest"] = latest
+
 
 def _load_pack():
     os.environ.pop("XAI_API_KEY", None)
@@ -47,7 +53,7 @@ _install_stubs()
 PACK_MODULE = _load_pack()
 from grokpack.grok_forge import api, archive, builtin_presets, forge_node, library, models, presets  # noqa: E402
 from grokpack.grok_forge import local_models, local_node, person_templates, persons_node  # noqa: E402
-from grokpack.grok_forge import system_prompt_node, system_prompts, variation  # noqa: E402
+from grokpack.grok_forge import slarti_prompt, system_prompt_node, system_prompts, variation  # noqa: E402
 
 
 def tearDownModule():
@@ -1141,9 +1147,11 @@ class PackTests(unittest.TestCase):
             "PromptWriterSystemPrompt": "Prompt Writer · System Prompt Library",
             "GrokSystemPromptLoader": "Prompt Writer · System Prompt Loader",
             "GrokTextFileLoader": "Prompt Writer · Text File Loader",
+            "PromptWriterSlartiPrompt": "Prompt Writer · slarti-prompt",
         })
         for cls in PACK_MODULE.NODE_CLASS_MAPPINGS.values():
-            self.assertEqual(cls.CATEGORY, "Prompt Writer")
+            if cls is not slarti_prompt.SlartiPrompt:  # V3 node, category lives in its schema
+                self.assertEqual(cls.CATEGORY, "Prompt Writer")
         self.assertNotIn("GrokTextRefine", PACK_MODULE.NODE_CLASS_MAPPINGS)
 
     def test_text_file_loader(self):
@@ -1159,6 +1167,27 @@ class PackTests(unittest.TestCase):
     def test_system_prompt_loader_finds_the_example(self):
         loader = PACK_MODULE.NODE_CLASS_MAPPINGS["GrokSystemPromptLoader"]()
         self.assertIn("LoRA training", loader.load("example_caption_refine.txt")[0])
+
+
+class SlartiPromptTests(unittest.TestCase):
+    def run_node(self, **kw):
+        return slarti_prompt.SlartiPrompt.execute(**kw)[0]
+
+    def test_joins_parts_and_resolves_wildcards(self):
+        out = self.run_node(part_1="Portrait, {green|green} dress, {glasses|}", part_2="soft light", seed=3,
+                            inserts_middle={"inserts_middle": "2", "middle_1": "blonde hair", "middle_2": ""})
+        self.assertIn(out, ("Portrait, green dress, glasses\n\nblonde hair\n\nsoft light",
+                            "Portrait, green dress\n\nblonde hair\n\nsoft light"))
+
+    def test_wildcards_off_passes_text_through(self):
+        out = self.run_node(part_1="{a|b} __haircolor__", part_2="", wildcards=False, seed=5)
+        self.assertEqual(out, "{a|b} __haircolor__")
+        self.assertEqual(slarti_prompt.SlartiPrompt.fingerprint_inputs(wildcards=False), "")
+
+    def test_wildcard_file_in_user_folder(self):
+        self.assertTrue(os.path.isfile(os.path.join(slarti_prompt.wildcard_dir(), "haircolor.txt")))
+        out = self.run_node(part_1="__haircolor__", part_2="", seed=1)
+        self.assertTrue(out.endswith("hair"), out)
 
 
 if __name__ == "__main__":

@@ -88,6 +88,7 @@ All nodes are in the node menu under **Prompt Writer**.
 | **Prompt Writer · Show Prompt** | Shows a text on the node and passes it on unchanged. Below the text, a status line counts words, tags (comma-separated parts), sentences and characters; switch it off with "show counts". Counting is done locally, needs no API call, and never re-runs anything. The last text is kept with the workflow. |
 | **Prompt Writer · System Prompt Loader** | Loads a system prompt from a `.txt` file and reloads it automatically when the file changes. Connect it to `custom_system_prompt`. |
 | **Prompt Writer · Text File Loader** | Loads `.txt` files from any folder one after another, in natural sort order, for batch runs. Outputs the text, the filename without extension, the full path and the file count. |
+| **Prompt Writer · slarti-prompt** | Builds a prompt from two parts and up to 10 inserts before, between and after them, with `{a\|b\|c}` and `__name__` wildcards. Outputs one `positive` STRING. See [slarti-prompt](#slarti-prompt) below. |
 
 ## Shared by both writer nodes
 
@@ -377,6 +378,16 @@ On an RTX 5090 with huihui Q4_K, a FLUX prompt takes about 20 s including loadin
 - installing llama-cpp-python with CUDA in ComfyUI Portable, and which build fits your GPU and driver
 - which model fits 12, 16, 24 or 32 GB of VRAM
 - troubleshooting
+
+## slarti-prompt
+
+Copy of [slarti-prompt](https://github.com/Slartibart23/slarti-prompt) v1.0.0 with its own node ID, so it runs side by side with the standalone pack.
+
+- `part_1` and `part_2`, plus 0–10 insert fields **before**, **between** and **after** them (light blue background). The parts are joined with a blank line and empty fields are skipped.
+- Changing the number of inserts keeps the text you typed.
+- Wildcards: `{a|b|c}` picks one option (nested and empty options allowed). `__name__` picks a line from `ComfyUI/user/slarti-prompt/wildcards/name.txt`, the folder shared with the standalone pack.
+- `wildcards` **off** passes the text through unchanged and hides and freezes the seed, so no new seed is ever generated.
+- Output `positive` (STRING) goes to CLIP Text Encode, a writer node's input or anything else that takes text.
 
 ## Installation (Windows, Portable ComfyUI)
 

@@ -32,7 +32,7 @@ Both nodes share everything else:
 
 ![The preset list filtered to video models and generation](docs/images/preset_filter.png)
 
-*With "Filter: type" on Video and "Filter: task" on Generation, the preset list shows only the video generation presets (in this screenshot from 1.6.0 still without the "· SFW" / "· NSFW" suffix). The search field at the top of the list narrows it further as you type.*
+*With "Filter: type" on Video and "Filter: task" on Generation, the preset list shows only the video generation presets. The search field at the top of the list narrows it further as you type.*
 
 ![Prompt Writer · Persons connected to the persons input of Prompt Writer · Grok API](docs/images/persons_node.png)
 

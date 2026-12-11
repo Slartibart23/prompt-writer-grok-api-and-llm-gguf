@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.1 — 2026-12-11
+
+- **Persons & styles dialog:** with a long list, the names on the left were squeezed below their text height and clipped. The buttons now keep their height and the list scrolls.
+
 ## 1.10.0 — 2026-11-28
 
 - **Prompt Writer · slarti-prompt:** new node, a copy of slarti-prompt v1.0.0 with its own node ID: `part_1` and `part_2` with 0–10 inserts before, between and after them, `{a|b|c}` and `__name__` wildcards from `ComfyUI/user/slarti-prompt/wildcards/`, wildcards off freezes the seed.

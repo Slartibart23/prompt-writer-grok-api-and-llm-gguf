@@ -13,7 +13,7 @@ from .grok_forge.show_node import GrokShowPrompt
 from .grok_forge.slarti_prompt import SlartiPrompt, ensure_wildcard_dir
 from .grok_forge.system_prompt_node import PromptWriterSystemPrompt
 
-__version__ = "1.10.0"
+__version__ = "1.10.1"
 
 NODE_CLASS_MAPPINGS = {
     "GrokPromptForge": GrokPromptForge,

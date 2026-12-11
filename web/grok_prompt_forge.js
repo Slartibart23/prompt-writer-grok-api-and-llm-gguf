@@ -694,10 +694,13 @@ async function openLibrary(node, startKind = "person") {
   function renderList() {
     const names = Object.keys(entries()).sort((a, b) => a.localeCompare(b));
     list.replaceChildren(
-      button(t("newEntry"), () => { selected = null; renderForm(); }, { textAlign: "left" }),
+      button(t("newEntry"), () => { selected = null; renderForm(); }, { textAlign: "left", flexShrink: "0" }),
       ...names.map((n) => {
+        // flexShrink 0: in this column a long list would otherwise squeeze the buttons
+        // below their text height instead of scrolling
         const b = button(n, () => { selected = n; renderForm(); }, {
           textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+          flexShrink: "0",
           ...(n === selected ? { borderColor: "var(--p-primary-color, #4a90e2)" } : {}) });
         if (kind === "person") b.title = personDetails(n); // details on hover
         return b;

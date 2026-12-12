@@ -11,6 +11,8 @@ The label is what the selection boxes show ("Peter with glasses"). A person's
 entry without a name (from before 1.4.0) uses its label as the name. gender is
 "m", "f" or "" (unknown)."""
 
+import base64
+import hashlib
 import json
 import os
 import threading
@@ -104,6 +106,8 @@ def save(kind, name, values, old_name=None):
         data = _read()
         if old_name and old_name != name:
             data[key].pop(old_name, None)
+            if kind == "person":
+                _move_image(old_name, name)
         data[key][name] = _clean(kind, values)
         _write(data)
     return name
@@ -117,7 +121,68 @@ def delete(kind, name):
             return False
         del data[key][name]
         _write(data)
+        if kind == "person":
+            _remove_image(name)
     return True
+
+
+# ------------------------------------------------------------ person photos
+# One small JPEG per person label in ComfyUI/user/grok_prompt_forge/person_images/.
+# The file name is a hash of the label, so no label ever needs escaping. The photos
+# stay on your machine: they are not part of the library export or of the node pack.
+MAX_IMAGE_BYTES = 2 * 1024 * 1024
+
+
+def _image_path(label):
+    digest = hashlib.sha1(label.encode("utf-8")).hexdigest()[:20]
+    return os.path.join(user_dir(), "person_images", digest + ".jpg")
+
+
+def image_file(label):
+    """Path of the photo of a person label, or None."""
+    path = _image_path(label)
+    return path if label and os.path.isfile(path) else None
+
+
+def image_labels(labels):
+    return [n for n in labels if image_file(n)]
+
+
+def save_image(label, data_url):
+    """Store a photo sent as a data URL (the page has already scaled it to a JPEG)."""
+    label = _check_name(label)
+    head, _, payload = str(data_url or "").partition(",")
+    if not head.startswith("data:image/jpeg") or not payload:
+        raise ValueError("The photo must be a JPEG.")
+    raw = base64.b64decode(payload, validate=True)
+    if len(raw) > MAX_IMAGE_BYTES:
+        raise ValueError("The photo is larger than 2 MB.")
+    if not raw.startswith(b"\xff\xd8"):
+        raise ValueError("The photo is not a JPEG.")
+    path = _image_path(label)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "wb") as f:
+        f.write(raw)
+    os.replace(tmp, path)
+
+
+def _remove_image(label):
+    path = image_file(label)
+    if path:
+        os.remove(path)
+        return True
+    return False
+
+
+def delete_image(label):
+    return _remove_image(label)
+
+
+def _move_image(old, new):
+    src = image_file(old)
+    if src:
+        os.replace(src, _image_path(new))
 
 
 def import_entries(payload, overwrite=False):

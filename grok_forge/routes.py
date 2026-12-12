@@ -43,8 +43,9 @@ def register():
 
     # ---------------------------------------------------- persons and styles
     def library_payload():
-        return {"library": library.load(), "persons": library.names("person"),
-                "styles": library.names("style")}
+        names = library.names("person")
+        return {"library": library.load(), "persons": names,
+                "styles": library.names("style"), "images": library.image_labels(names)}
 
     @srv.routes.get("/grok_prompt_forge/library")
     async def grok_forge_library(request):
@@ -74,6 +75,31 @@ def register():
         except Exception as e:
             return web.json_response({"error": str(e)}, status=400)
         return web.json_response(dict(library_payload(), removed=removed))
+
+    @srv.routes.get("/grok_prompt_forge/person_image")
+    async def grok_forge_person_image(request):
+        path = library.image_file(request.query.get("name", ""))
+        if not path:
+            return web.Response(status=404)
+        return web.FileResponse(path, headers=no_store)
+
+    @srv.routes.post("/grok_prompt_forge/person_image")
+    async def grok_forge_save_person_image(request):
+        try:
+            body = await request.json()
+            library.save_image(body.get("name"), body.get("image"))
+        except Exception as e:
+            return web.json_response({"error": str(e)}, status=400)
+        return web.json_response(library_payload())
+
+    @srv.routes.post("/grok_prompt_forge/person_image/delete")
+    async def grok_forge_delete_person_image(request):
+        try:
+            body = await request.json()
+            library.delete_image(body.get("name") or "")
+        except Exception as e:
+            return web.json_response({"error": str(e)}, status=400)
+        return web.json_response(library_payload())
 
     @srv.routes.post("/grok_prompt_forge/library/import")
     async def grok_forge_import(request):

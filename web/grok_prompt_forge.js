@@ -589,11 +589,91 @@ const LIBRARY = {
 
 // The library as last loaded, for the person details shown on hover.
 let libraryCache = null;
+let photoLabels = new Set(); // persons that have a photo
+let photoVersion = 0; // changes with every upload, so the browser reloads the picture
 
 async function fetchLibrary() {
   const data = await (await api.fetchApi("/grok_prompt_forge/library")).json();
   libraryCache = data.library;
+  photoLabels = new Set(data.images ?? []);
   return data;
+}
+
+function photoUrl(label) {
+  return api.apiURL(`/grok_prompt_forge/person_image?name=${encodeURIComponent(label)}&v=${photoVersion}`);
+}
+
+// A chosen picture, scaled to at most 384 px on its long side, as a JPEG data URL.
+async function scalePhoto(file) {
+  const bitmap = await createImageBitmap(file);
+  const k = Math.min(1, 384 / Math.max(bitmap.width, bitmap.height));
+  const canvas = el("canvas", { width: Math.max(1, Math.round(bitmap.width * k)),
+                                height: Math.max(1, Math.round(bitmap.height * k)) });
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close?.();
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
+
+// Floating card with the photo (if any) above the person's details. Used by the list
+// in the persons dialog and by the person_N boxes on the nodes.
+let photoPopup = null;
+function hidePhotoPopup() {
+  photoPopup?.remove();
+  photoPopup = null;
+}
+function showPhotoPopup(label, x, y) {
+  hidePhotoPopup();
+  const text = personDetails(label);
+  const hasPhoto = photoLabels.has(label);
+  if (!hasPhoto && !text) return;
+  const card = el("div", { style: {
+    position: "fixed", zIndex: 10001, maxWidth: "320px", padding: "8px", borderRadius: "8px",
+    background: "var(--comfy-menu-bg, #222)", color: "var(--input-text, #ddd)",
+    border: "1px solid var(--border-color, #555)", boxShadow: "0 4px 16px rgba(0,0,0,.5)",
+    fontSize: "12px", whiteSpace: "pre-wrap", pointerEvents: "none", left: "0px", top: "0px" } });
+  if (hasPhoto) {
+    card.append(el("img", { src: photoUrl(label), style: {
+      display: "block", maxWidth: "304px", maxHeight: "300px", borderRadius: "6px", margin: "0 auto 8px" } }));
+  }
+  if (text) card.append(text);
+  document.body.append(card);
+  photoPopup = card;
+  const place = () => {
+    const r = card.getBoundingClientRect();
+    card.style.left = `${Math.max(4, Math.min(x + 16, window.innerWidth - r.width - 4))}px`;
+    card.style.top = `${Math.max(4, Math.min(y + 12, window.innerHeight - r.height - 4))}px`;
+  };
+  place();
+  card.querySelector("img")?.addEventListener("load", place);
+}
+
+// Hover over a person_N box on a node: the card appears after a short pause.
+function installPhotoHover() {
+  const canvas = app.canvas?.canvas;
+  if (!canvas || canvas._pwPhotoHover) return;
+  canvas._pwPhotoHover = true;
+  let timer = null;
+  const personSlots = LIBRARY.person.slots;
+  const stop = () => { clearTimeout(timer); hidePhotoPopup(); };
+  canvas.addEventListener("pointermove", (ev) => {
+    stop();
+    const { clientX: x, clientY: y } = ev;
+    timer = setTimeout(() => {
+      try {
+        const node = app.canvas.node_over;
+        const pos = app.canvas.graph_mouse;
+        if (!node || !pos || !libraryNodes().includes(node)) return;
+        const w = node.getWidgetOnPos?.(pos[0], pos[1], true);
+        if (!w || !personSlots.includes(w.name) || !w.value || w.value === NONE) return;
+        if (photoLabels.has(w.value)) showPhotoPopup(w.value, x, y);
+      } catch (e) {
+        console.debug(`[${TITLE}] no photo on hover:`, e); // the photo is optional
+      }
+    }, 450);
+  });
+  canvas.addEventListener("pointerleave", stop);
+  canvas.addEventListener("pointerdown", stop);
+  canvas.addEventListener("wheel", stop, { passive: true });
 }
 
 // Name, gender, trigger and description of a person entry, by its label.
@@ -610,6 +690,7 @@ function personDetails(label) {
 // Show the new name lists on every node; renamed / deleted entries are followed.
 function updateLibraryLists(data, kind, renamed = null) {
   libraryCache = data.library;
+  if (data.images) photoLabels = new Set(data.images);
   const lists = { person: data.persons, style: data.styles };
   for (const node of libraryNodes()) {
     for (const k of Object.keys(LIBRARY)) {
@@ -693,6 +774,7 @@ async function openLibrary(node, startKind = "person") {
 
   function renderList() {
     const names = Object.keys(entries()).sort((a, b) => a.localeCompare(b));
+    hidePhotoPopup();
     list.replaceChildren(
       button(t("newEntry"), () => { selected = null; renderForm(); }, { textAlign: "left", flexShrink: "0" }),
       ...names.map((n) => {
@@ -702,10 +784,58 @@ async function openLibrary(node, startKind = "person") {
           textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
           flexShrink: "0",
           ...(n === selected ? { borderColor: "var(--p-primary-color, #4a90e2)" } : {}) });
-        if (kind === "person") b.title = personDetails(n); // details on hover
+        if (kind === "person") {
+          // photo and details on hover; without a photo the plain tooltip is enough
+          if (photoLabels.has(n)) {
+            b.addEventListener("pointerenter", (ev) => showPhotoPopup(n, ev.clientX, ev.clientY));
+            b.addEventListener("pointerleave", hidePhotoPopup);
+          } else {
+            b.title = personDetails(n);
+          }
+        }
         return b;
       }),
       names.length ? "" : el("div", { textContent: t("nothingSaved"), style: HINT_STYLE }));
+  }
+
+  // the photo of the person being edited: choose, replace, remove (saved at once)
+  function photoRow() {
+    const label = selected;
+    const row = el("div", { style: { margin: "0 0 10px" } }, el("label", { textContent: t("photoLabel") }));
+    if (!label) {
+      row.append(el("div", { textContent: t("photoHintNew"), style: HINT_STYLE }));
+      return row;
+    }
+    const has = photoLabels.has(label);
+    const fileInput = el("input", { type: "file", accept: "image/*", style: { display: "none" } });
+    fileInput.onchange = async () => {
+      const file = fileInput.files?.[0];
+      fileInput.value = "";
+      if (!file) return;
+      try {
+        const res = await postJson("/grok_prompt_forge/person_image", { name: label, image: await scalePhoto(file) });
+        photoVersion++;
+        data = res;
+        updateLibraryLists(data, null);
+        renderForm();
+      } catch (e) { toast("error", t("photoFailed"), String(e.message ?? e)); }
+    };
+    const remove = button(t("photoRemove"), async () => {
+      try {
+        data = await postJson("/grok_prompt_forge/person_image/delete", { name: label });
+        updateLibraryLists(data, null);
+        renderForm();
+      } catch (e) { toast("error", t("photoFailed"), String(e.message ?? e)); }
+    });
+    remove.disabled = !has;
+    remove.style.opacity = has ? 1 : 0.4;
+    row.append(
+      el("div", { style: { display: "flex", gap: "10px", alignItems: "center", margin: "4px 0" } },
+        has ? el("img", { src: photoUrl(label), style: { height: "72px", maxWidth: "120px",
+          objectFit: "cover", borderRadius: "6px" } }) : "",
+        button(t("photoChoose"), () => fileInput.click()), remove, fileInput),
+      el("div", { textContent: t("photoHint"), style: HINT_STYLE }));
+    return row;
   }
 
   function renderForm() {
@@ -734,6 +864,7 @@ async function openLibrary(node, startKind = "person") {
       rows.push(el("label", { textContent: t(f.label) }), input, el("div", { textContent: t(f.hint), style: HINT_STYLE }));
     }
     if (isPerson) fillPersonDefaults(nameInput, inputs, !selected);
+    if (isPerson) rows.push(photoRow());
     const save = button(t("save"), async () => {
       try {
         const vals = Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value]));
@@ -1241,6 +1372,11 @@ function migrateWidgetOrder(node, info) {
 
 app.registerExtension({
   name: "GrokPromptForge.Presets",
+
+  async setup() {
+    installPhotoHover();
+    fetchLibrary().catch((e) => console.debug(`[${TITLE}] library not loaded:`, e)); // photos for the hover card
+  },
 
   async beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name === SHOW_NODE) {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.0 — 2026-12-12
+
+- **Person photos:** in "Persons & styles…" you can add a photo to a saved person ("Choose photo…", scaled in the browser to 384 px, "Remove photo"). Hovering over the person in the list or over a `person_N` box on a node shows a card with the large photo above the details. Photos are stored in `ComfyUI/user/grok_prompt_forge/person_images/`; they stay on your computer and are not part of the library export. They follow a renamed person and are deleted with it.
+
 ## 1.10.1 — 2026-12-11
 
 - **Persons & styles dialog:** with a long list, the names on the left were squeezed below their text height and clipped. The buttons now keep their height and the list scrolls.
